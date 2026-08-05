@@ -1,8 +1,6 @@
 "use client";
 
-import CompanyNode from "./CompanyNode";
-
-
+import { useEffect, useState } from "react";
 
 import {
   Background,
@@ -12,10 +10,11 @@ import {
   Node,
   Edge,
 } from "@xyflow/react";
-
 import "@xyflow/react/dist/style.css";
 
-import { graphData } from "./graphData";
+import CompanyNode from "./CompanyNode";
+import GraphSidebar from "./GraphSidebar";
+
 
 interface Props {
   company: string;
@@ -24,40 +23,92 @@ interface Props {
 const nodeTypes = {
   company: CompanyNode,
 };
-export default function RelationshipGraph({ company }: Props) {
-  const nodes: Node[] = graphData.nodes.map((node, index) => ({
-    id: node.id,
-    position: {
-      x: (index % 3) * 300,
-      y: Math.floor(index / 3) * 180,
-    },
-    data: {
-      label: node.label,
-      subtitle: node.subtitle,
-      type: node.type,
-    },
-    type: "company",
-  }));
 
-  const edges: Edge[] = graphData.edges.map((edge, index) => ({
-    id: `${edge.source}-${edge.target}-${index}`,
-    source: edge.source,
-    target: edge.target,
-    animated: true,
-  }));
+export default function RelationshipGraph({ company }: Props) {
+  const [selectedNode, setSelectedNode] = useState<Node | null>(null);
+
+  const [nodes, setNodes] = useState<Node[]>([]);
+const [edges, setEdges] = useState<Edge[]>([]);
+const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+  async function loadGraph() {
+    try {
+      setLoading(true);
+
+      const res = await fetch("/api/graph", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          company,
+        }),
+      });
+
+      const graphData = await res.json();
+
+      const nodes: Node[] = graphData.nodes.map(
+        (node: any, index: number) => ({
+          id: node.id,
+          position: {
+            x: (index % 3) * 300,
+            y: Math.floor(index / 3) * 180,
+          },
+          type: "company",
+          data: node,
+        })
+      );
+
+      const edges: Edge[] = graphData.edges.map(
+        (edge: any, index: number) => ({
+          id: `${edge.source}-${edge.target}-${index}`,
+          source: edge.source,
+          target: edge.target,
+          label: edge.label,
+          animated: true,
+        })
+      );
+
+      setNodes(nodes);
+      setEdges(edges);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  loadGraph();
+}, [company]);
+
+if (loading) {
+  return (
+    <div className="flex h-[700px] items-center justify-center rounded-xl border border-zinc-800 bg-zinc-950 text-zinc-400">
+      Generating Market Map...
+    </div>
+  );
+}
 
   return (
-    <div className="h-[700px] rounded-xl border border-zinc-800 overflow-hidden">
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={nodeTypes}
-        fitView
->
-        <MiniMap />
-        <Controls />
-        <Background />
-      </ReactFlow>
+    <div className="flex h-[700px] overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
+      {/* Graph */}
+      <div className="flex-1">
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          fitView
+          onNodeClick={(_, node) => setSelectedNode(node)}
+        >
+          <MiniMap />
+          <Controls />
+          <Background />
+        </ReactFlow>
+      </div>
+
+      {/* Sidebar */}
+      <GraphSidebar node={selectedNode} />
     </div>
   );
 }
