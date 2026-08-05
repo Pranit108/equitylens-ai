@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import ResearchChat from "@/components/ResearchChat";
 import ResearchPulse from "@/components/ResearchPulse";
 import { formatAiError, postAi } from "@/lib/fetch-ai";
+import Link from "next/link";
 
 export default function CompanyPage() {
   const params = useParams();
@@ -69,13 +70,19 @@ export default function CompanyPage() {
           {summary}
         </p>
       </div>*/}
+      <Link
+         href={`/company/${encodeURIComponent(company)}/graph`}
+         className="rounded-xl border border-blue-500 bg-blue-600 px-5 py-3 font-medium text-white transition hover:bg-blue-500"
+       >
+         View Relationship Graph
+       </Link>
 
-      <ResearchPulse 
+      <ResearchPulse
         company={company}
         onTopicClick={setSelectedTopic}
          />
 
-        
+
 
       <div className="mt-8">
         <h2 className="text-xl font-semibold mb-4">
@@ -100,7 +107,7 @@ export default function CompanyPage() {
           </div>
         )}
       </div>
-      <ResearchChat 
+      <ResearchChat
       company={company}
       initialPrompt={selectedTopic} />
     </main>
