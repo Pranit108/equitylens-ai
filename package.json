@@ -6,17 +6,24 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio",
+    "db:migrate-json": "npx tsx scripts/migrate-ideas-json.ts",
+    "sync:nse-catalog": "node scripts/sync-nse-catalog.mjs",
+    "sync:nse-catalog:file": "node scripts/sync-nse-catalog.mjs"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.0.0",
     "@google/genai": "^2.11.0",
+    "@neondatabase/serverless": "^1.1.0",
     "@xyflow/react": "^12.11.2",
-    "dotenv": "^17.4.2",
+    "drizzle-orm": "^0.45.2",
     "framer-motion": "^12.42.2",
     "lucide-react": "^1.24.0",
     "next": "16.2.10",
     "openai": "^6.47.0",
+    "postgres": "^3.4.9",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-markdown": "^10.1.0",
@@ -29,9 +36,12 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv": "^17.4.2",
+    "drizzle-kit": "^0.31.10",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
     "tailwindcss": "^4",
+    "tsx": "^4.23.13",
     "typescript": "^5"
   }
 }

@@ -1,0 +1,68 @@
+[
+  {
+    "id": "49a3327e-ed1a-4349-89d8-d99a5cbb93ee",
+    "sourceUrl": "https://equityedgeresearch.substack.com/p/research-99-pondy-oxides-and-chemicals",
+    "sourceLabel": "Substack",
+    "company": "Pondy Oxides & Chemicals Ltd",
+    "symbol": null,
+    "thesis": "POCL demonstrates strong revenue (+45% YoY in FY26) and EBITDA (+102% YoY) growth driven by capacity expansions in lead and copper, strategic focus on high-margin value-added products, and new projects coming online. Copper sales surged 3.5x YoY, while lead production capacity expanded 50% to 204,000 MTPA with 70% utilization expected.",
+    "tailwinds": [
+      "Lead and copper capacity expansions driving volume growth",
+      "Value-added product mix now 65% of lead revenue (premium pricing)",
+      "₹200 Cr copper cathode plant Phase I to commission Dec 2026"
+    ],
+    "headwinds": [
+      "Q1FY27 revenue dipped 0.1% QoQ despite 56% YoY growth",
+      "Receivables surged ₹136 Cr in FY26 impacting cash flow",
+      "Commodity price volatility in lead/copper markets"
+    ],
+    "valuation": {
+      "pe": null,
+      "pb": null,
+      "marketCap": null,
+      "other": [
+        "EBITDA margin expanded 200 bps to 7% in FY26",
+        "PAT grew 114% YoY to ₹139 Cr in FY26"
+      ]
+    },
+    "catalysts": [
+      "Copper cathode plant Phase I commissioning Dec 2026",
+      "Lead capacity utilization reaching 70% by end-2026"
+    ],
+    "confidence": "Medium",
+    "createdAt": "2026-09-15T15:19:58.772Z"
+  },
+  {
+    "id": "28223a15-4196-4422-9ce0-2df3b049fd9d",
+    "sourceUrl": "https://equityedgeresearch.substack.com/p/research-99-pondy-oxides-and-chemicals",
+    "sourceLabel": "Substack",
+    "company": "Pondy Oxides & Chemicals Ltd",
+    "symbol": "POCL",
+    "thesis": "POCL is a non-ferrous metals recycler with strong YoY growth driven by capacity expansion, margin improvement, and diversification into high-margin copper. FY26 revenue grew 45% YoY to ₹2,939 Cr, with EBITDA margins expanding 200 bps to 7%. Strategic focus on value-added products and new LME-grade copper cathode capacity (18,000 MTPA Phase I launching Dec 2026) positions it for sustained growth.",
+    "tailwinds": [
+      "36,000 MTPA copper cathode plant to boost revenue diversification",
+      "Lead capacity utilization ramping to 70% post 50% expansion",
+      "Value-added product mix now 65% of lead revenue (premium pricing)"
+    ],
+    "headwinds": [
+      "LME price volatility risks margin stability",
+      "₹175 Cr FY27 capex may strain short-term liquidity",
+      "Working capital demands caused negative CFO in FY25-26"
+    ],
+    "valuation": {
+      "pe": null,
+      "pb": null,
+      "marketCap": null,
+      "other": [
+        "PAT growth of 114% YoY to ₹139 Cr in FY26",
+        "Borrowings declining as reserves grow via retained earnings"
+      ]
+    },
+    "catalysts": [
+      "Dec 2026 commissioning of 18,000 MTPA copper cathode plant",
+      "70% utilization of expanded lead capacity by FY27"
+    ],
+    "confidence": "Medium",
+    "createdAt": "2026-09-15T15:19:27.926Z"
+  }
+]

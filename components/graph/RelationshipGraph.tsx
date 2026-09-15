@@ -14,6 +14,7 @@ import "@xyflow/react/dist/style.css";
 
 import CompanyNode from "./CompanyNode";
 import GraphSidebar from "./GraphSidebar";
+import { readResearchCache, writeResearchCache } from "@/lib/research-cache";
 
 
 interface Props {
@@ -22,6 +23,11 @@ interface Props {
 
 const nodeTypes = {
   company: CompanyNode,
+};
+
+type GraphData = {
+  nodes: unknown[];
+  edges: unknown[];
 };
 
 export default function RelationshipGraph({ company }: Props) {
@@ -36,17 +42,12 @@ const [loading, setLoading] = useState(true);
     try {
       setLoading(true);
 
-      const res = await fetch("/api/graph", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          company,
-        }),
-      });
+      const cachedGraph = readResearchCache<GraphData>(company, "graph");
+      const graphData = cachedGraph ?? await fetchGraph(company);
 
-      const graphData = await res.json();
+      if (!cachedGraph) {
+        writeResearchCache(company, "graph", graphData);
+      }
 
       const nodes: Node[] = graphData.nodes.map(
         (node: any, index: number) => ({
@@ -88,6 +89,22 @@ if (loading) {
       Generating Market Map...
     </div>
   );
+}
+
+async function fetchGraph(company: string): Promise<GraphData> {
+  const res = await fetch("/api/graph", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ company }),
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to generate graph.");
+  }
+
+  return res.json() as Promise<GraphData>;
 }
 
   return (

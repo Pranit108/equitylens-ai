@@ -1,46 +1,247 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import StockIdeaCard from "@/components/StockIdeaCard";
+import type { StockIdea } from "@/types/idea";
 
+type Company = {
+  symbol: string;
+  name: string;
+  exchange: "NSE";
+};
 
 export default function Home() {
-  const [company, setCompany] = useState("");
+  const [query, setQuery] = useState("");
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const [isOpen, setIsOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [ideas, setIdeas] = useState<StockIdea[]>([]);
+  const [ideasLoading, setIdeasLoading] = useState(true);
+  const inputId = useId();
+  const requestRef = useRef<AbortController | null>(null);
+  const lastSearchRef = useRef<{ query: string; companies: Company[] } | null>(null);
   const router = useRouter();
 
-  const handleSearch = () => {
-    if (!company.trim()) return;
+  useEffect(() => {
+    let cancelled = false;
 
-    router.push(`/company/${company}`);
+    async function loadIdeas() {
+      try {
+        const response = await fetch("/api/ideas");
+        if (!response.ok) return;
+        const data = (await response.json()) as { ideas: StockIdea[] };
+        if (!cancelled) setIdeas(data.ideas ?? []);
+      } catch {
+        // Feed is optional on the landing page.
+      } finally {
+        if (!cancelled) setIdeasLoading(false);
+      }
+    }
+
+    void loadIdeas();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const normalizedQuery = query.trim();
+    requestRef.current?.abort();
+
+    if (normalizedQuery.length < 3) {
+      return;
+    }
+
+    const previousSearch = lastSearchRef.current;
+    if (previousSearch && normalizedQuery.startsWith(previousSearch.query)) {
+      const matches = previousSearch.companies.filter((company) =>
+        `${company.symbol} ${company.name}`.toLocaleLowerCase("en-IN").includes(normalizedQuery)
+      );
+
+      if (matches.length > 0) {
+        const timeoutId = window.setTimeout(() => {
+          setCompanies(matches.slice(0, 8));
+          setActiveIndex(-1);
+          setIsOpen(true);
+        }, 0);
+
+        return () => window.clearTimeout(timeoutId);
+      }
+    }
+
+    const controller = new AbortController();
+    requestRef.current = controller;
+    const timeoutId = window.setTimeout(async () => {
+      setIsLoading(true);
+      setError("");
+
+      try {
+        const response = await fetch(`/api/companies?q=${encodeURIComponent(normalizedQuery)}`, {
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Could not search NSE companies.");
+
+        const data = (await response.json()) as { companies: Company[] };
+        lastSearchRef.current = { query: normalizedQuery, companies: data.companies };
+        setCompanies(data.companies.slice(0, 8));
+        setActiveIndex(-1);
+        setIsOpen(true);
+      } catch (searchError) {
+        if (searchError instanceof DOMException && searchError.name === "AbortError") return;
+        setCompanies([]);
+        setError("Could not load NSE companies. Please try again.");
+        setIsOpen(true);
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    }, 500);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [query]);
+
+  const selectCompany = (company: Company) => {
+    setQuery(company.name);
+    setIsOpen(false);
+    router.push(`/company/${encodeURIComponent(company.symbol)}`);
+  };
+
+  const handleSearch = () => {
+    if (activeIndex >= 0 && companies[activeIndex]) {
+      selectCompany(companies[activeIndex]);
+    } else {
+      setIsOpen(query.trim().length >= 3);
+    }
   };
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center bg-zinc-950 text-white px-6">
-      <h1 className="text-6xl font-bold mb-4">
-        EquityLens
-      </h1>
+    <main className="min-h-screen bg-zinc-950 px-6 pb-16 pt-16 text-white">
+      <div className="mx-auto flex w-full max-w-3xl flex-col items-center">
+        <h1 className="text-6xl font-bold">EquityLens</h1>
 
-      <p className="text-zinc-400 mb-8">
-        AI-powered Equity Research
-      </p>
+        <p className="mt-4 text-zinc-400">AI-powered Equity Research</p>
 
-      <input
-        type="text"
-        placeholder="Search companies..."
-        value={company}
-        onChange={(e) => setCompany(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") handleSearch();
-        }}
-        className="w-full max-w-xl rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-4 text-lg outline-none focus:border-blue-500"
-      />
+        <div className="relative mt-8 w-full max-w-xl">
+          <label htmlFor={inputId} className="sr-only">
+            Search NSE-listed companies
+          </label>
+          <input
+            id={inputId}
+            type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls={`${inputId}-results`}
+            aria-expanded={isOpen}
+            aria-activedescendant={activeIndex >= 0 ? `${inputId}-option-${activeIndex}` : undefined}
+            placeholder="Search NSE stocks — type at least 3 letters"
+            value={query}
+            onChange={(event) => {
+              const nextQuery = event.target.value;
+              setQuery(nextQuery);
 
-      <button
-        onClick={handleSearch}
-        className="mt-5 rounded-xl bg-blue-600 px-6 py-3 hover:bg-blue-500 transition"
-      >
-        Search
-      </button>
+              if (nextQuery.trim().length < 3) {
+                setCompanies([]);
+                setActiveIndex(-1);
+                setIsOpen(false);
+                setIsLoading(false);
+                setError("");
+              }
+            }}
+            onFocus={() => query.trim().length >= 3 && setIsOpen(true)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown") {
+                if (companies.length === 0) return;
+                event.preventDefault();
+                setIsOpen(true);
+                setActiveIndex((index) => Math.min(index + 1, companies.length - 1));
+              }
+              if (event.key === "ArrowUp") {
+                if (companies.length === 0) return;
+                event.preventDefault();
+                setActiveIndex((index) => Math.max(index - 1, 0));
+              }
+              if (event.key === "Enter") {
+                event.preventDefault();
+                handleSearch();
+              }
+              if (event.key === "Escape") setIsOpen(false);
+            }}
+            className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-5 py-4 text-lg outline-none transition focus:border-blue-500"
+          />
+
+          {isOpen && (
+            <div
+              id={`${inputId}-results`}
+              role="listbox"
+              className="absolute z-10 mt-2 w-full overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900 shadow-2xl shadow-black/40"
+            >
+              {isLoading ? (
+                <p className="px-5 py-4 text-sm text-zinc-400">Searching NSE companies...</p>
+              ) : error ? (
+                <p className="px-5 py-4 text-sm text-amber-400">{error}</p>
+              ) : companies.length === 0 ? (
+                <p className="px-5 py-4 text-sm text-zinc-400">
+                  No NSE company found for “{query.trim()}”.
+                </p>
+              ) : (
+                companies.map((company, index) => (
+                  <button
+                    key={company.symbol}
+                    id={`${inputId}-option-${index}`}
+                    type="button"
+                    role="option"
+                    aria-selected={activeIndex === index}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => selectCompany(company)}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    className={`flex w-full items-center justify-between gap-4 px-5 py-3 text-left transition ${
+                      activeIndex === index ? "bg-zinc-800" : "hover:bg-zinc-800"
+                    }`}
+                  >
+                    <span>
+                      <span className="block font-medium text-white">{company.name}</span>
+                      <span className="mt-0.5 block text-sm text-zinc-400">{company.symbol}</span>
+                    </span>
+                    <span className="rounded border border-blue-500/50 bg-blue-500/10 px-2 py-1 text-xs font-medium text-blue-300">
+                      {company.exchange}
+                    </span>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+
+        <p className="mt-3 text-sm text-zinc-500">Search from the NSE company catalog.</p>
+      </div>
+
+      <section className="mx-auto mt-16 w-full max-w-3xl">
+        <div className="mb-6">
+          <h2 className="text-2xl font-semibold">Stock ideas</h2>
+          <p className="mt-1 text-sm text-zinc-500">
+            Curated theses distilled from research links.
+          </p>
+        </div>
+
+        {ideasLoading ? (
+          <p className="text-sm text-zinc-500">Loading ideas...</p>
+        ) : ideas.length === 0 ? (
+          <p className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-5 py-8 text-center text-sm text-zinc-500">
+            No published ideas yet.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {ideas.map((idea) => (
+              <StockIdeaCard key={idea.id} idea={idea} />
+            ))}
+          </div>
+        )}
+      </section>
     </main>
   );
 }
