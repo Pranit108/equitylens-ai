@@ -143,12 +143,14 @@ export default function InvestorSnapshot({
           <div className="grid grid-cols-2 gap-2">
             {metrics.map(([label, value]) => (
               <button
-                key={label}
+                key={label ?? "metric"}
                 type="button"
-                onClick={() => onMetricClick(`Explain ${label.toLowerCase()} for ${company}.`)}
+                onClick={() => {
+                  if (label) onMetricClick(`Explain ${label.toLowerCase()} for ${company}.`);
+                }}
                 className="rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-left transition hover:border-blue-500 hover:bg-zinc-800"
               >
-                <span className="block text-xs text-zinc-500">{label}</span>
+                <span className="block text-xs text-zinc-500">{label ?? "Metric"}</span>
                 <span className="mt-1 block text-sm font-medium text-white">{valueOrDash(value)}</span>
               </button>
             ))}

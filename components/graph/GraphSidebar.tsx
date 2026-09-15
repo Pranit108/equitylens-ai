@@ -1,7 +1,15 @@
 "use client";
 
+import type { Node } from "@xyflow/react";
+
+type GraphNodeData = {
+  type: string;
+  label: string;
+  subtitle: string;
+};
+
 interface Props {
-  node: any;
+  node: Node<GraphNodeData> | null;
 }
 
 export default function GraphSidebar({ node }: Props) {
@@ -23,7 +31,6 @@ export default function GraphSidebar({ node }: Props) {
     <aside className="w-80 border-l border-zinc-800 bg-zinc-950 p-6">
 
       <div className="mb-6">
-
         <span className="rounded bg-blue-600 px-2 py-1 text-xs font-bold uppercase">
           {node.data.type}
         </span>

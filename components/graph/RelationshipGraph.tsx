@@ -16,7 +16,6 @@ import CompanyNode from "./CompanyNode";
 import GraphSidebar from "./GraphSidebar";
 import { readResearchCache, writeResearchCache } from "@/lib/research-cache";
 
-
 interface Props {
   company: string;
 }
@@ -25,17 +24,29 @@ const nodeTypes = {
   company: CompanyNode,
 };
 
+type GraphNodeData = {
+  id: string;
+  type: string;
+  label: string;
+  subtitle: string;
+};
+
+type GraphEdgeData = {
+  source: string;
+  target: string;
+  label: string;
+};
+
 type GraphData = {
-  nodes: unknown[];
-  edges: unknown[];
+  nodes: GraphNodeData[];
+  edges: GraphEdgeData[];
 };
 
 export default function RelationshipGraph({ company }: Props) {
-  const [selectedNode, setSelectedNode] = useState<Node | null>(null);
-
-  const [nodes, setNodes] = useState<Node[]>([]);
-const [edges, setEdges] = useState<Edge[]>([]);
-const [loading, setLoading] = useState(true);
+  const [selectedNode, setSelectedNode] = useState<Node<GraphNodeData> | null>(null);
+  const [nodes, setNodes] = useState<Node<GraphNodeData>[]>([]);
+  const [edges, setEdges] = useState<Edge[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
   async function loadGraph() {
@@ -49,8 +60,8 @@ const [loading, setLoading] = useState(true);
         writeResearchCache(company, "graph", graphData);
       }
 
-      const nodes: Node[] = graphData.nodes.map(
-        (node: any, index: number) => ({
+      const nodes: Node<GraphNodeData>[] = graphData.nodes.map(
+        (node, index) => ({
           id: node.id,
           position: {
             x: (index % 3) * 300,
@@ -62,7 +73,7 @@ const [loading, setLoading] = useState(true);
       );
 
       const edges: Edge[] = graphData.edges.map(
-        (edge: any, index: number) => ({
+        (edge, index) => ({
           id: `${edge.source}-${edge.target}-${index}`,
           source: edge.source,
           target: edge.target,
@@ -91,22 +102,6 @@ if (loading) {
   );
 }
 
-async function fetchGraph(company: string): Promise<GraphData> {
-  const res = await fetch("/api/graph", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ company }),
-  });
-
-  if (!res.ok) {
-    throw new Error("Failed to generate graph.");
-  }
-
-  return res.json() as Promise<GraphData>;
-}
-
   return (
     <div className="flex h-[700px] overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
       {/* Graph */}
@@ -128,4 +123,20 @@ async function fetchGraph(company: string): Promise<GraphData> {
       <GraphSidebar node={selectedNode} />
     </div>
   );
+}
+
+async function fetchGraph(company: string): Promise<GraphData> {
+  const res = await fetch("/api/graph", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ company }),
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to generate graph.");
+  }
+
+  return res.json() as Promise<GraphData>;
 }

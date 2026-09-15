@@ -59,7 +59,7 @@ function asNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-function firstRecord<T>(payload: T | { data?: T[] }): T | null {
+function firstRecord<T>(payload: T[] | { data?: T[] }): T | null {
   if (Array.isArray(payload)) return payload[0] ?? null;
   return payload.data?.[0] ?? null;
 }

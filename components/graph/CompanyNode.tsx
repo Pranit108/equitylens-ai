@@ -1,7 +1,12 @@
 "use client";
 
-import { Handle, Position } from "@xyflow/react";
+import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 
+type CompanyNodeData = {
+  type: string;
+  label: string;
+  subtitle: string;
+};
 
 const nodeStyles = {
   company: {
@@ -29,10 +34,7 @@ const nodeStyles = {
     
   },
 };
-
-      
-
-export default function CompanyNode({ data }: any) {
+export default function CompanyNode({ data }: NodeProps<Node<CompanyNodeData>>) {
 
   const style =
      nodeStyles[data.type as keyof typeof nodeStyles] ??

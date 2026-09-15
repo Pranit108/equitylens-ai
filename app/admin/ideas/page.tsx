@@ -16,24 +16,17 @@ export default function AdminIdeasPage() {
   const [status, setStatus] = useState("");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem(SECRET_KEY);
-    if (saved) setSecret(saved);
-    void refreshIdeas();
+    fetch("/api/ideas")
+      .then(async (res) => {
+        const data = (await res.json()) as { ideas?: StockIdea[]; error?: string };
+        if (!res.ok) throw new Error(data.error ?? "Failed to load ideas.");
+        setIdeas(data.ideas ?? []);
+      })
+      .catch((loadError: unknown) => {
+        setError(loadError instanceof Error ? loadError.message : "Failed to load ideas.");
+      })
+      .finally(() => setListLoading(false));
   }, []);
-
-  async function refreshIdeas() {
-    setListLoading(true);
-    try {
-      const res = await fetch("/api/ideas");
-      const data = (await res.json()) as { ideas?: StockIdea[]; error?: string };
-      if (!res.ok) throw new Error(data.error ?? "Failed to load ideas.");
-      setIdeas(data.ideas ?? []);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Failed to load ideas.");
-    } finally {
-      setListLoading(false);
-    }
-  }
 
   async function publishIdea(event: FormEvent) {
     event.preventDefault();
