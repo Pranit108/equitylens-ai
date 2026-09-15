@@ -24,7 +24,12 @@ const TICKERS: YahooTickerConfig[] = [
 type YahooResponse = {
   chart?: {
     result?: Array<{
-      meta?: { currency?: string; regularMarketPrice?: number; previousClose?: number };
+      meta?: {
+        currency?: string;
+        regularMarketPrice?: number;
+        chartPreviousClose?: number;
+        previousClose?: number;
+      };
     }>;
   };
 };
@@ -44,7 +49,7 @@ async function fetchTicker(config: YahooTickerConfig): Promise<MarketTicker> {
 
   const meta = (await response.json() as YahooResponse).chart?.result?.[0]?.meta;
   const value = meta?.regularMarketPrice;
-  const previousClose = meta?.previousClose;
+  const previousClose = meta?.chartPreviousClose ?? meta?.previousClose;
   if (
     typeof value !== "number" ||
     typeof previousClose !== "number" ||
