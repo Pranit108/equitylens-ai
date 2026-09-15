@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import StockIdeaCard from "@/components/StockIdeaCard";
+import ReportAnalyzer from "@/components/ReportAnalyzer";
 import { readIdeasCache, writeIdeasCache } from "@/lib/ideas-cache";
 import type { StockIdea } from "@/types/idea";
 
@@ -231,6 +232,8 @@ export default function Home() {
 
         <p className="mt-3 text-sm text-zinc-500">Search from the NSE company catalog.</p>
       </div>
+
+      <ReportAnalyzer />
 
       <section className="mx-auto mt-16 w-full max-w-3xl">
         <div className="mb-6">
