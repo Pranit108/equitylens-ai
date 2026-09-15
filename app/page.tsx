@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import StockIdeaCard from "@/components/StockIdeaCard";
+import { readIdeasCache, writeIdeasCache } from "@/lib/ideas-cache";
 import type { StockIdea } from "@/types/idea";
 
 type Company = {
@@ -29,11 +30,22 @@ export default function Home() {
     let cancelled = false;
 
     async function loadIdeas() {
+      const cachedIdeas = readIdeasCache();
+      if (cachedIdeas) {
+        setIdeas(cachedIdeas);
+        setIdeasLoading(false);
+        return;
+      }
+
       try {
         const response = await fetch("/api/ideas");
         if (!response.ok) return;
         const data = (await response.json()) as { ideas: StockIdea[] };
-        if (!cancelled) setIdeas(data.ideas ?? []);
+        if (!cancelled) {
+          const nextIdeas = data.ideas ?? [];
+          setIdeas(nextIdeas);
+          writeIdeasCache(nextIdeas);
+        }
       } catch {
         // Feed is optional on the landing page.
       } finally {

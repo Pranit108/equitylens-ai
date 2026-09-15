@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import StockIdeaCard from "@/components/StockIdeaCard";
+import { readIdeasCache, writeIdeasCache } from "@/lib/ideas-cache";
 import type { StockIdea } from "@/types/idea";
 
 const SECRET_KEY = "equitylens-admin-secret";
@@ -16,11 +17,22 @@ export default function AdminIdeasPage() {
   const [status, setStatus] = useState("");
 
   useEffect(() => {
+    const cachedIdeas = readIdeasCache();
+    if (cachedIdeas) {
+      Promise.resolve().then(() => {
+        setIdeas(cachedIdeas);
+        setListLoading(false);
+      });
+      return;
+    }
+
     fetch("/api/ideas")
       .then(async (res) => {
         const data = (await res.json()) as { ideas?: StockIdea[]; error?: string };
         if (!res.ok) throw new Error(data.error ?? "Failed to load ideas.");
-        setIdeas(data.ideas ?? []);
+        const nextIdeas = data.ideas ?? [];
+        setIdeas(nextIdeas);
+        writeIdeasCache(nextIdeas);
       })
       .catch((loadError: unknown) => {
         setError(loadError instanceof Error ? loadError.message : "Failed to load ideas.");
@@ -59,7 +71,9 @@ export default function AdminIdeasPage() {
       }
 
       if (data.idea) {
-        setIdeas((prev) => [data.idea!, ...prev.filter((i) => i.id !== data.idea!.id)]);
+        const nextIdeas = [data.idea, ...ideas.filter((i) => i.id !== data.idea!.id)];
+        setIdeas(nextIdeas);
+        writeIdeasCache(nextIdeas);
       }
       setUrl("");
       setStatus("Idea published to the front page.");
@@ -79,7 +93,9 @@ export default function AdminIdeasPage() {
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Delete failed.");
-      setIdeas((prev) => prev.filter((idea) => idea.id !== id));
+      const nextIdeas = ideas.filter((idea) => idea.id !== id);
+      setIdeas(nextIdeas);
+      writeIdeasCache(nextIdeas);
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : "Delete failed.");
     }

@@ -56,7 +56,14 @@ function parseIdeaJson(text: string): Omit<
 export async function GET() {
   try {
     const ideas = await listIdeas();
-    return NextResponse.json({ ideas });
+    return NextResponse.json(
+      { ideas },
+      {
+        headers: {
+          "Cache-Control": "private, max-age=30, stale-while-revalidate=60",
+        },
+      }
+    );
   } catch (error) {
     console.error(error);
     if (error instanceof Error && error.message.includes("DATABASE_URL")) {
