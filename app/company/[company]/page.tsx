@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import ResearchChat from "@/components/ResearchChat";
 import ResearchPulse from "@/components/ResearchPulse";
+import InvestorSnapshot from "@/components/InvestorSnapshot";
+import StockChart from "@/components/StockChart";
 import { formatAiError, postAi } from "@/lib/fetch-ai";
+import { readResearchCache, writeResearchCache } from "@/lib/research-cache";
 import Link from "next/link";
 
 export default function CompanyPage() {
@@ -13,47 +16,48 @@ export default function CompanyPage() {
 
   const [questions, setQuestions] = useState<string[]>([]);
   const [questionsError, setQuestionsError] = useState("");
+  const [questionsLoading, setQuestionsLoading] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
+  async function loadSuggestedQuestions(force = false) {
+    setQuestionsError("");
 
-    async function loadCompanyData() {
-      setQuestionsError("");
+    const cachedQuestions = readResearchCache<string[]>(company, "questions");
+    if (cachedQuestions && !force) {
+      setQuestions(cachedQuestions);
+      return;
+    }
 
+    setQuestionsLoading(true);
+
+    try {
       const { ok, data } = await postAi("/api/ai", {
         company,
-        question:
-          "Generate an overview and 8 suggested investor questions.",
+        question: "Generate an overview and 8 suggested investor questions.",
       });
-
-      if (cancelled) return;
 
       if (!ok || !data.text) {
         setQuestionsError(formatAiError(data));
         return;
       }
 
-      try {
-        const cleaned = data.text
-          .replace(/```json/g, "")
-          .replace(/```/g, "")
-          .trim();
+      const cleaned = data.text
+        .replace(/```json/g, "")
+        .replace(/```/g, "")
+        .trim();
 
-        const parsed = JSON.parse(cleaned);
-        setQuestions(parsed.questions ?? []);
-      } catch (error) {
-        console.error(error);
-        setQuestionsError("Failed to parse suggested questions.");
-      }
+      const parsed = JSON.parse(cleaned) as { questions?: string[] };
+      const nextQuestions = parsed.questions ?? [];
+      setQuestions(nextQuestions);
+      writeResearchCache(company, "questions", nextQuestions);
+    } catch (error) {
+      console.error(error);
+      setQuestionsError("Failed to generate suggested questions.");
+    } finally {
+      setQuestionsLoading(false);
     }
+  }
 
-    loadCompanyData();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [company]);
 
   return (
     <main className="min-h-screen bg-zinc-950 text-white p-10">
@@ -82,17 +86,27 @@ export default function CompanyPage() {
         onTopicClick={setSelectedTopic}
          />
 
-
+      <StockChart company={company} />
 
       <div className="mt-8">
-        <h2 className="text-xl font-semibold mb-4">
-          Suggested Questions
-        </h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">Suggested Questions</h2>
+          <button
+            type="button"
+            onClick={() => loadSuggestedQuestions(questions.length > 0)}
+            disabled={questionsLoading}
+            className="rounded-lg border border-blue-500 px-4 py-2 text-sm font-medium text-blue-300 transition hover:bg-blue-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {questionsLoading ? "Generating..." : questions.length ? "Regenerate questions" : "Generate questions"}
+          </button>
+        </div>
 
         {questionsError ? (
           <p className="text-sm text-amber-400">{questionsError}</p>
+        ) : questionsLoading ? (
+          <p className="text-sm text-zinc-500">Generating suggested questions...</p>
         ) : questions.length === 0 ? (
-          <p className="text-sm text-zinc-500">Loading suggested questions...</p>
+          <p className="text-sm text-zinc-500">Generate investor questions when you are ready.</p>
         ) : (
           <div className="flex flex-wrap gap-3">
             {questions.map((question, index) => (
@@ -107,9 +121,10 @@ export default function CompanyPage() {
           </div>
         )}
       </div>
-      <ResearchChat
-      company={company}
-      initialPrompt={selectedTopic} />
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start">
+        <ResearchChat company={company} initialPrompt={selectedTopic} />
+        <InvestorSnapshot company={company} onMetricClick={setSelectedTopic} />
+      </div>
     </main>
   );
 }
