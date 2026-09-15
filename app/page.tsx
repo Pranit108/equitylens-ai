@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import StockIdeaCard from "@/components/StockIdeaCard";
 import ReportAnalyzer from "@/components/ReportAnalyzer";
 import MarketTickerStrip from "@/components/MarketTickerStrip";
+import Link from "next/link";
 import { readIdeasCache, writeIdeasCache } from "@/lib/ideas-cache";
 import type { StockIdea } from "@/types/idea";
 
@@ -139,6 +140,12 @@ export default function Home() {
         <h1 className="text-6xl font-bold">EquityLens</h1>
 
         <p className="mt-4 text-zinc-400">AI-powered Equity Research</p>
+        <Link
+          href="/philosophies"
+          className="mt-5 rounded-full border border-blue-500/50 bg-blue-500/10 px-4 py-2 text-sm font-medium text-blue-300 transition hover:bg-blue-500/20"
+        >
+          Explore investor philosophies →
+        </Link>
 
         <div className="relative mt-8 w-full max-w-xl">
           <label htmlFor={inputId} className="sr-only">
