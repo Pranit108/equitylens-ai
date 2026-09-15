@@ -48,28 +48,43 @@ export default function MarketTickerStrip() {
         <span className="ml-auto text-xs text-zinc-600">Updates every minute</span>
       </div>
 
-      <div className="flex min-h-24 gap-3 overflow-x-auto p-3">
+      <div className="relative min-h-24 overflow-hidden p-3">
         {loading && <div className="flex items-center px-3 text-sm text-zinc-500">Loading market data...</div>}
         {!loading && tickers.length === 0 && (
           <div className="flex items-center px-3 text-sm text-zinc-500">Market data unavailable right now.</div>
         )}
-        {tickers.map((ticker) => {
-          const positive = ticker.change >= 0;
-          return (
-            <div key={ticker.symbol} className="min-w-40 flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-xs font-medium text-zinc-500">{ticker.label}</span>
-                <span className={`text-[10px] uppercase ${positive ? "text-emerald-400" : "text-rose-400"}`}>
-                  {positive ? "up" : "down"}
-                </span>
+        {tickers.length > 0 && (
+          <div className="ticker-marquee">
+            {[0, 1].map((copy) => (
+              <div
+                key={copy}
+                aria-hidden={copy === 1}
+                className="ticker-track flex shrink-0 gap-3 pr-3"
+              >
+                {tickers.map((ticker) => {
+                  const positive = ticker.change >= 0;
+                  return (
+                    <div
+                      key={`${copy}-${ticker.symbol}`}
+                      className="w-44 shrink-0 rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-xs font-medium text-zinc-500">{ticker.label}</span>
+                        <span className={`text-[10px] uppercase ${positive ? "text-emerald-400" : "text-rose-400"}`}>
+                          {positive ? "up" : "down"}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-lg font-semibold text-white">{formatValue(ticker.value)}</p>
+                      <p className={`mt-1 text-xs ${positive ? "text-emerald-400" : "text-rose-400"}`}>
+                        {positive ? "+" : ""}{formatValue(ticker.change)} ({positive ? "+" : ""}{ticker.changePercent.toFixed(2)}%)
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
-              <p className="mt-2 text-lg font-semibold text-white">{formatValue(ticker.value)}</p>
-              <p className={`mt-1 text-xs ${positive ? "text-emerald-400" : "text-rose-400"}`}>
-                {positive ? "+" : ""}{formatValue(ticker.change)} ({positive ? "+" : ""}{ticker.changePercent.toFixed(2)}%)
-              </p>
-            </div>
-          );
-        })}
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

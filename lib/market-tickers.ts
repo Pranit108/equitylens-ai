@@ -19,6 +19,13 @@ const TICKERS: YahooTickerConfig[] = [
   { symbol: "RELIANCE.NS", label: "RELIANCE", displaySymbol: "RELIANCE" },
   { symbol: "TCS.NS", label: "TCS", displaySymbol: "TCS" },
   { symbol: "HDFCBANK.NS", label: "HDFC BANK", displaySymbol: "HDFCBANK" },
+  { symbol: "INFY.NS", label: "INFOSYS", displaySymbol: "INFY" },
+  { symbol: "ICICIBANK.NS", label: "ICICI BANK", displaySymbol: "ICICIBANK" },
+  { symbol: "SBIN.NS", label: "SBI", displaySymbol: "SBIN" },
+  { symbol: "ITC.NS", label: "ITC", displaySymbol: "ITC" },
+  { symbol: "BHARTIARTL.NS", label: "BHARTI AIRTEL", displaySymbol: "BHARTIARTL" },
+  { symbol: "LT.NS", label: "LARSEN & TOUBRO", displaySymbol: "LT" },
+  { symbol: "MARUTI.NS", label: "MARUTI", displaySymbol: "MARUTI" },
 ];
 
 type YahooResponse = {
