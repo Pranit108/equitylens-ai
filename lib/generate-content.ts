@@ -1,6 +1,7 @@
 import { ai } from "@/lib/gemini";
 
-const MODEL = process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite";
+const MODEL = process.env.GEMINI_MODEL ?? "gemini-3-flash-preview";
+const FALLBACK_MODEL = "gemini-3.1-flash-lite";
 
 const inflight = new Map<string, Promise<string>>();
 
@@ -40,9 +41,23 @@ function isQuotaError(error: unknown): boolean {
   return message.includes("429") || message.includes("RESOURCE_EXHAUSTED");
 }
 
-async function callGemini(prompt: string): Promise<string> {
+function isUnavailableError(error: unknown): boolean {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "status" in error &&
+    (error as { status: number }).status === 503
+  ) {
+    return true;
+  }
+
+  const message = error instanceof Error ? error.message : String(error);
+  return message.includes("503") || message.includes("UNAVAILABLE");
+}
+
+async function callGemini(prompt: string, model: string): Promise<string> {
   const response = await ai.models.generateContent({
-    model: MODEL,
+    model,
     contents: prompt,
   });
 
@@ -63,7 +78,15 @@ export async function generateContent(prompt: string): Promise<string> {
 
   const request = (async () => {
     try {
-      return await callGemini(prompt);
+      try {
+        return await callGemini(prompt, MODEL);
+      } catch (error) {
+        if (MODEL === FALLBACK_MODEL || !isUnavailableError(error)) {
+          throw error;
+        }
+
+        return await callGemini(prompt, FALLBACK_MODEL);
+      }
     } catch (error) {
       if (isQuotaError(error)) {
         throw new GeminiQuotaError(
