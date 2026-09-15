@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { aiErrorResponse } from "@/lib/api-error";
-import { generateReportAnalysis } from "@/lib/generate-content";
+import { analyzeReportWithOpenRouter } from "@/lib/report-analysis";
 import { reportAnalysisPrompt } from "@/lib/prompts/report";
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -31,8 +31,9 @@ export async function POST(req: NextRequest) {
     }
 
     const bytes = Buffer.from(await file.arrayBuffer());
-    const analysisText = await generateReportAnalysis(
+    const analysisText = await analyzeReportWithOpenRouter(
       bytes.toString("base64"),
+      file.name,
       reportAnalysisPrompt
     );
 

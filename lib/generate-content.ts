@@ -1,5 +1,4 @@
 import { ai } from "@/lib/gemini";
-import type { ContentListUnion } from "@google/genai";
 
 const MODEL = process.env.GEMINI_MODEL ?? "gemini-3-flash-preview";
 const FALLBACK_MODEL = "gemini-3.1-flash-lite";
@@ -69,22 +68,6 @@ async function callGemini(prompt: string, model: string): Promise<string> {
   return response.text;
 }
 
-async function callGeminiWithContents(
-  contents: ContentListUnion,
-  model: string
-): Promise<string> {
-  const response = await ai.models.generateContent({
-    model,
-    contents,
-  });
-
-  if (!response.text) {
-    throw new Error("Gemini returned an empty response.");
-  }
-
-  return response.text;
-}
-
 export async function generateContent(prompt: string): Promise<string> {
   const cacheKey = `${MODEL}:${prompt}`;
 
@@ -120,43 +103,4 @@ export async function generateContent(prompt: string): Promise<string> {
 
   inflight.set(cacheKey, request);
   return request;
-}
-
-export async function generateReportAnalysis(
-  fileData: string,
-  prompt: string
-): Promise<string> {
-  const contents: ContentListUnion = [
-    {
-      role: "user",
-      parts: [
-        {
-          inlineData: {
-            mimeType: "application/pdf",
-            data: fileData,
-          },
-        },
-        { text: prompt },
-      ],
-    },
-  ];
-
-  try {
-    try {
-      return await callGeminiWithContents(contents, MODEL);
-    } catch (error) {
-      if (MODEL === FALLBACK_MODEL || !isUnavailableError(error)) {
-        throw error;
-      }
-      return await callGeminiWithContents(contents, FALLBACK_MODEL);
-    }
-  } catch (error) {
-    if (isQuotaError(error)) {
-      throw new GeminiQuotaError(
-        "Gemini API quota exceeded. Free tier limits apply per model — try again later or enable billing.",
-        parseRetryAfterSeconds(error)
-      );
-    }
-    throw error;
-  }
 }
