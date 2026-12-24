@@ -24,6 +24,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [ideas, setIdeas] = useState<StockIdea[]>([]);
   const [ideasLoading, setIdeasLoading] = useState(true);
+  const [ideasFailed, setIdeasFailed] = useState(false);
   const inputId = useId();
   const requestRef = useRef<AbortController | null>(null);
   const lastSearchRef = useRef<{ query: string; companies: Company[] } | null>(null);
@@ -42,7 +43,7 @@ export default function Home() {
 
       try {
         const response = await fetch("/api/ideas");
-        if (!response.ok) return;
+        if (!response.ok) throw new Error("Could not load stock ideas.");
         const data = (await response.json()) as { ideas: StockIdea[] };
         if (!cancelled) {
           const nextIdeas = data.ideas ?? [];
@@ -50,7 +51,8 @@ export default function Home() {
           writeIdeasCache(nextIdeas);
         }
       } catch {
-        // Feed is optional on the landing page.
+        // The rest of the landing page still works without the feed.
+        if (!cancelled) setIdeasFailed(true);
       } finally {
         if (!cancelled) setIdeasLoading(false);
       }
@@ -255,6 +257,13 @@ export default function Home() {
 
         {ideasLoading ? (
           <p className="text-sm text-zinc-500">Loading ideas...</p>
+        ) : ideasFailed ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-5 py-8 text-center text-sm text-amber-400"
+          >
+            Stock ideas can&apos;t be loaded right now. Please try again later.
+          </p>
         ) : ideas.length === 0 ? (
           <p className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-5 py-8 text-center text-sm text-zinc-500">
             No published ideas yet.
